@@ -38,4 +38,73 @@ def evaluate_parser(parser_labeled_sheet: pd.DataFrame):
 
 scores = pd.DataFrame(evaluate_parser(add_predicted_labels(final_sheet))).T
 
-print(scores)
+
+
+
+
+
+from decimal import Decimal
+
+from engine.rule_parser import extract_amount
+
+
+def check_amount_extraction(sheet: pd.DataFrame) -> pd.DataFrame:
+    checked_sheet = sheet.copy()
+    checked_sheet["extracted_amount"] = checked_sheet["text"].astype(str).map(extract_amount)
+
+    has_labeled_amount = checked_sheet["amount"].notna()
+    checked_sheet["labeled_amount"] = None
+    checked_sheet.loc[has_labeled_amount, "labeled_amount"] = (
+        checked_sheet.loc[has_labeled_amount, "amount"].astype(str).str.replace(",", ".").map(Decimal)
+    )
+
+    is_correct = has_labeled_amount & (checked_sheet["extracted_amount"] == checked_sheet["labeled_amount"])
+    is_miss = has_labeled_amount & ~is_correct
+    is_extra = ~has_labeled_amount & checked_sheet["extracted_amount"].notna()
+
+    print(f"labeled amounts: {has_labeled_amount.sum()}")
+    print(f"correct: {is_correct.sum()}")
+    print(f"misses: {is_miss.sum()}")
+    print(f"extra (no labeled amount, extractor found one): {is_extra.sum()}")
+
+    print("\n== extras by label ==")
+    print(checked_sheet.loc[is_extra, "label"].value_counts().to_string())
+
+    print("\n== misses ==")
+    miss_columns = ["receipt_id", "row_index", "label", "text", "amount", "extracted_amount"]
+    print(checked_sheet.loc[is_miss, miss_columns].to_string(index=False))
+
+    return checked_sheet
+
+
+
+
+
+
+
+
+
+
+checked_sheet = check_amount_extraction(final_sheet)
+
+# is_meta_extra = (
+#     (checked_sheet["label"] == "META")
+#     & checked_sheet["amount"].isna()
+#     & checked_sheet["extracted_amount"].notna()
+# )
+# print(checked_sheet.loc[is_meta_extra, ["receipt_id", "row_index", "text", "extracted_amount"]].to_string(index=False))
+
+
+
+
+
+
+import re
+
+old_amount_pattern = r"(-?)(\d+[.,]\d{2})(-?)(?![.,]?\d)"
+
+is_item_info = checked_sheet["label"] == "ITEM_INFO"
+found_by_old_pattern = checked_sheet["text"].astype(str).map(lambda line: bool(re.findall(old_amount_pattern, line)))
+lost_by_lookbehind = is_item_info & found_by_old_pattern & checked_sheet["extracted_amount"].isna()
+
+print(checked_sheet.loc[lost_by_lookbehind, ["receipt_id", "row_index", "text"]].to_string(index=False))
