@@ -32,3 +32,26 @@ def test_group_sorts_row_left_to_right():
 
 def test_group_empty_input():
     assert group_into_rows([]) == []
+
+
+
+def make_tilted_segment(text, left, top, slope, width=100, height=40):
+    top_left_y = top + round(left * slope)
+    top_right_y = top + round((left + width) * slope)
+    return OCR(
+        text=text,
+        confidence=1.0,
+        box=[
+            (left, top_left_y),
+            (left + width, top_right_y),
+            (left + width, top_right_y + height),
+            (left, top_left_y + height),
+        ],
+    )
+
+def test_group_tilted_receipt_keeps_lines_together():
+    total = make_tilted_segment("Total", left=10, top=480, slope=0.05)
+    amount = make_tilted_segment("8,24", left=500, top=480, slope=0.05)
+    thanks = make_tilted_segment("Danke", left=10, top=560, slope=0.05)
+    rows = group_into_rows([amount, thanks, total])
+    assert [[seg.text for seg in row] for row in rows] == [["Total", "8,24"], ["Danke"]]
