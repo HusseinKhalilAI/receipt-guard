@@ -1,5 +1,5 @@
 import pandas as pd
-
+from sklearn.model_selection import LeaveOneGroupOut
 from pathlib import Path
 
 receipt_guard_folder = Path(__file__).resolve().parents[2]
@@ -12,6 +12,10 @@ def load_labeled_sheet(sheet:pd.DataFrame):
     is_flipped_receipt = labeled_sheet["receipt_id"].isin(flipped_receipt_ids)
     final_sheet = labeled_sheet[~is_flipped_receipt].copy()
     return final_sheet
+
+
+clean_sheet = load_labeled_sheet(labeled_sheet)
+
 
 def explore_sheet(sheet: pd.DataFrame):
 
@@ -39,5 +43,28 @@ def explore_sheet(sheet: pd.DataFrame):
     print(sheet.loc[(sheet["shop"] == "backer") & (sheet["label"]=="META"),"text"].value_counts())
 
     
+
+
+def split_group_leaveoneout(sheet: pd.DataFrame):
+
+    splitter = LeaveOneGroupOut()
+    total_test_rows = 0
+    folds = []
+
+    for train_positions, test_positions in splitter.split(sheet.iloc[:],sheet["label"],groups=sheet["shop"]):
+
+        train_rows = sheet.iloc[train_positions]
+        test_rows = sheet.iloc[test_positions]
+
+        held_out_shop = test_rows["shop"].unique()
+        shop_in_training = set(held_out_shop) & set(train_rows["shop"])
+        total_test_rows += len(test_rows)
+
+        folds.append((held_out_shop[0],train_positions,test_positions))
+
+    return folds
+
+
+
 
 

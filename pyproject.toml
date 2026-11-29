@@ -9,6 +9,7 @@ requires-python = ">=3.12"
 dependencies = ["pillow", "pillow-heif","zxing-cpp","paddlepaddle==3.2.*","paddleocr==3.7.0","scikit-learn>=1.9"]
 
 [project.optional-dependencies]
-dev = ["pytest","pandas","qrcode"]
+dev = ["pytest", "pandas", "qrcode"]
+experiments = ["sentence-transformers>=6.3.0"]
 [tool.setuptools]
 packages = ["engine"]

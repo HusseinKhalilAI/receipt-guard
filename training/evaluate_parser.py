@@ -9,7 +9,7 @@ from pathlib import Path
 final_sheet = load_labeled_sheet(labeled_sheet)
 
 
-def add_predicted_labels(sheet: pd.DataFrame):
+def add_predicted_labels(sheet: pd.DataFrame,label_column_name:str = "predicted_label"):
 
     sorted_sheet = sheet.sort_values(["receipt_id","row_index"])
     grouped_sheet = sorted_sheet.groupby("receipt_id")
@@ -21,7 +21,7 @@ def add_predicted_labels(sheet: pd.DataFrame):
         per_receipt_labels = label_receipt_lines(texts)
         final_predicted_labels.extend(per_receipt_labels)
 
-    sorted_sheet["predicted_label"] = final_predicted_labels
+    sorted_sheet[label_column_name] = final_predicted_labels
 
     return sorted_sheet
 
