@@ -27,12 +27,12 @@ def add_predicted_labels(sheet: pd.DataFrame,label_column_name:str = "predicted_
 
     
 
-def evaluate_parser(parser_labeled_sheet: pd.DataFrame):
+def evaluate_parser(parser_labeled_sheet: pd.DataFrame, labels: list[str] | None = None):
 
     true_labels = parser_labeled_sheet["label"]
     predicted_labels = parser_labeled_sheet["predicted_label"]
 
-    scores = classification_report(true_labels,predicted_labels,labels=valid_labels,zero_division=0,output_dict=True)
+    scores = classification_report(true_labels, predicted_labels, labels=labels or list(valid_labels), zero_division=0, output_dict=True)
 
     return scores
 
@@ -42,7 +42,7 @@ def evaluate_parser(parser_labeled_sheet: pd.DataFrame):
 results_folder = Path(__file__).resolve().parents[1] / "results"
 
 
-def save_scores(scores: pd.DataFrame, step_name: str):
+def save_scores(scores: pd.DataFrame, step_name: str, history_file_name: str = "history.csv"):
     results_folder.mkdir(exist_ok=True)
 
     scores.to_csv(results_folder / f"{step_name}.csv")
@@ -53,7 +53,7 @@ def save_scores(scores: pd.DataFrame, step_name: str):
         "accuracy": scores.loc["accuracy", "f1-score"],
         "macro_f1": scores.loc["macro avg", "f1-score"],
     }
-    history_row.update({f"f1_{label}": scores.loc[label, "f1-score"] for label in valid_labels})
+    history_row.update({f"f1_{label}": scores.loc[label, "f1-score"] for label in valid_labels if label in scores.index})
 
-    history_path = results_folder / "history.csv"
+    history_path = results_folder / history_file_name
     pd.DataFrame([history_row]).to_csv(history_path, mode="a", header=not history_path.exists(), index=False)

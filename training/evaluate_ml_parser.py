@@ -18,32 +18,29 @@ from engine.rule_parser import (
 )
 from evaluate_parser import add_predicted_labels, evaluate_parser, save_scores
 import numpy as np
-from sentence_transformers import SentenceTransformer
+
 
 embedding_model_name = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
 embedding_columns = [f"embedding_{embedding_index}" for embedding_index in range(384)]
 
 
 def add_text_embeddings(sheet: pd.DataFrame) -> pd.DataFrame:
+    from sentence_transformers import SentenceTransformer
     encoder = SentenceTransformer(embedding_model_name)
     vectors = encoder.encode(sheet["text"].astype(str).tolist(), batch_size=64, show_progress_bar=True)
     embedding_table = pd.DataFrame(vectors, columns=embedding_columns, index=sheet.index)
     return pd.concat([sheet, embedding_table], axis=1)
 
 def add_relative_position(sheet: pd.DataFrame) -> pd.DataFrame:  #add relative position col to the sheet for the model to learn from 
-
     sheet_copy = sheet.copy()
-
     relative_positions = sheet_copy["row_index"] / sheet_copy["n_rows"]
-
     sheet_copy["relative_position"] = relative_positions
-
     return sheet_copy
 
 
 def add_rule_features(sheet: pd.DataFrame) -> pd.DataFrame:
-    feature_sheet = add_predicted_labels(sheet, "rule_label")
 
+    feature_sheet = add_predicted_labels(sheet, "rule_label")
     amounts = feature_sheet["text"].map(extract_amount)
     feature_sheet["has_amount"] = amounts.notna().astype(int)
     feature_sheet["amount_count"] = feature_sheet["text"].str.lower().map(find_num_amounts)
@@ -170,16 +167,3 @@ def show_confusion_matrix(sheet_with_predictions: pd.DataFrame):
     matrix_table = pd.DataFrame(matrix, index=valid_labels, columns=valid_labels)
     print("\n== confusion matrix (rows = true, columns = predicted) ==")
     print(matrix_table.to_string())
-
-
-
-if __name__ == "__main__":
-    for feature_set, step_name in [("embeddings", "ml04_embeddings"), ("embeddings_zones", "ml05_embeddings_zones")]:
-        ml_sheet = predict_leave_one_shop_out(clean_sheet, feature_set=feature_set)
-        print(f"\n##### {step_name} — rows without prediction: {ml_sheet['predicted_label'].isna().sum()}")
-
-        scores = pd.DataFrame(evaluate_parser(ml_sheet)).T
-        print(scores.to_string())
-        save_scores(scores, step_name)
-
-        show_confusion_matrix(ml_sheet)

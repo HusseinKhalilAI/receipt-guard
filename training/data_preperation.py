@@ -9,8 +9,8 @@ labeled_sheet = pd.read_csv(labeled_sheet_path,sep=";")
 #remove_flipped_receipts
 def load_labeled_sheet(sheet:pd.DataFrame):
     flipped_receipt_ids = ['IMG_5313', 'IMG_5333']
-    is_flipped_receipt = labeled_sheet["receipt_id"].isin(flipped_receipt_ids)
-    final_sheet = labeled_sheet[~is_flipped_receipt].copy()
+    is_flipped_receipt = sheet["receipt_id"].isin(flipped_receipt_ids)
+    final_sheet = sheet[~is_flipped_receipt].copy()
     return final_sheet
 
 

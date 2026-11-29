@@ -1,30 +1,16 @@
-from engine.ocr import read_receipt_lines, group_into_rows, OCR
-
-from PIL import Image, ImageDraw,ImageOps
-from pillow_heif import register_heif_opener
-import zxingcpp
+from engine.ocr import read_receipt_lines_checked, group_into_rows
+from PIL import Image
 import pathlib
-import cv2
-import numpy as np
-from dataclasses import dataclass
-from datetime import datetime,timedelta
-from decimal import Decimal
-import pandas as pd
-from datetime import datetime
-import re
+import pandas as pd 
 
-from paddleocr import PaddleOCR
-import base64
-import time
-import functools
+receipts_data_folder = pathlib.Path(__file__).resolve().parents[2] / "ReceiptsData"
 
 
-
-def create_labling_sheet(data_path):
+def create_labling_sheet(data_path,name):
     sheet_rows = []
     for image_path in sorted(pathlib.Path(data_path).rglob("*.HEIC")):
         img = Image.open(image_path)
-        segments = read_receipt_lines(img)
+        segments = read_receipt_lines_checked(img)
         rows = group_into_rows(segments)
         for idx,row in enumerate(rows):
             sheet_rows.append({
@@ -41,17 +27,12 @@ def create_labling_sheet(data_path):
             })
     labeling_sheet = pd.DataFrame(sheet_rows)
     labeling_sheet.to_csv(
-        r"C:\Users\hussa\Desktop\_\WORKSHOP\ReceiptGuard\ReceiptsData\labeling_sheet.csv",
+        receipts_data_folder / f"{name}.csv",
         index=False,
         sep=";",
         encoding="utf-8-sig",
     )
     return labeling_sheet
             
-
-
-
-
-path = r"C:\Users\hussa\Desktop\_\WORKSHOP\ReceiptGuard\ReceiptsData"
-
-create_labling_sheet(path)
+if __name__ == "__main__":
+    test_sheet = create_labling_sheet(receipts_data_folder / "test_sealed", "test_labeling_sheet")
