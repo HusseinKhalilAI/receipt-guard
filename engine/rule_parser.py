@@ -170,9 +170,6 @@ def label_receipt_lines(ocr_lines: list[str]) -> list[str]:
         else:
             labels.append("OTHER")
 
-        
-
-
     return labels
 
 
