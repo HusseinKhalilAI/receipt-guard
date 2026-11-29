@@ -66,7 +66,7 @@ def save_scores(scores: pd.DataFrame, step_name: str):
 sheet_with_predictions = add_predicted_labels(final_sheet)
 scores = pd.DataFrame(evaluate_parser(sheet_with_predictions)).T
 print(scores)
-save_scores(scores, "step08b_savings_info_leer")
+save_scores(scores, "step13_cleanup_payment_meta_thanks")
 
 
 
@@ -85,24 +85,41 @@ save_scores(scores, "step08b_savings_info_leer")
 ############################################## praser_errors_lookup  ###############################################################################################
 
 
-print(sheet_with_predictions.loc[(sheet_with_predictions["predicted_label"] == "DISCOUNT")&(sheet_with_predictions["label"] != "DISCOUNT"),
-                                ["text","label","predicted_label"]]
-    )
+# print(sheet_with_predictions.loc[(sheet_with_predictions["predicted_label"] == "HEADER")&(sheet_with_predictions["label"] != "HEADER"),
+#                                 ["receipt_id", "row_index", "text","label"]].value_counts()
+#     )
 
 
 
-print(sheet_with_predictions.loc[(sheet_with_predictions["predicted_label"] != "DEPOSIT")&(sheet_with_predictions["label"] == "DEPOSIT"),
-                                ["text","label","predicted_label"]]
-    )
+# print(sheet_with_predictions.loc[(sheet_with_predictions["predicted_label"] != "HEADER")&(sheet_with_predictions["label"] == "HEADER"),
+#                                 ["text","label","predicted_label"]]
+#     )
+
+
+
+# slip_receipt_ids = ["IMG_5260", "IMG_5329"]
+
+# for slip_receipt_id in slip_receipt_ids:
+#     receipt_rows = sheet_with_predictions.loc[
+#         sheet_with_predictions["receipt_id"] == slip_receipt_id,
+#         ["row_index", "text", "label", "predicted_label"],
+#     ].sort_values("row_index")
+#     print(f"\n===== {slip_receipt_id} =====")
+#     print(receipt_rows.to_string(index=False))
 
 
 
 
+# false_other = (sheet_with_predictions["predicted_label"] == "OTHER") & (sheet_with_predictions["label"] != "OTHER")
+# missed_other = (sheet_with_predictions["predicted_label"] != "OTHER") & (sheet_with_predictions["label"] == "OTHER")
 
+# print("\n== predicted OTHER, truly something else ==")
+# print(sheet_with_predictions.loc[false_other, "label"].value_counts().to_string())
+# print(sheet_with_predictions.loc[false_other, ["receipt_id", "row_index", "text", "label"]].to_string(index=False))
 
-
-
-
+# print("\n== truly OTHER, predicted something else ==")
+# print(sheet_with_predictions.loc[missed_other, "predicted_label"].value_counts().to_string())
+# print(sheet_with_predictions.loc[missed_other, ["receipt_id", "row_index", "text", "predicted_label"]].to_string(index=False))
 
 
 
