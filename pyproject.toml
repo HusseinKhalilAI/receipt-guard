@@ -13,3 +13,6 @@ dev = ["pytest", "pandas", "qrcode"]
 experiments = ["sentence-transformers>=6.3.0"]
 [tool.setuptools]
 packages = ["engine"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
