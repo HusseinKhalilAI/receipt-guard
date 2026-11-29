@@ -18,8 +18,6 @@ valid_labels = (
 )
 
 
-
-
 def extract_amount(line: str) -> Decimal | None:
 
     amount_pattern = r"(-?)(?<![\d.,])(\d+[.,]\d{2})(-?)(?![.,]?\d)"
@@ -36,14 +34,86 @@ def extract_amount(line: str) -> Decimal | None:
 
 
 
-def label_receipt_lines(ocr_lines: list[str]) -> list[str]:
+def find_num_amounts(line):
+    amount_pattern = r"(-?)(?<![\d.,])(\d+[.,]\d{2})(-?)(?![.,]?\d)"
+    amount_matches = re.findall(amount_pattern, line)
+    return len(amount_matches)
 
+
+keywords_for_total = ("summe","gesamt","total","zu zahlen","endbetrag")
+keywords_for_subtotal = ("zwischensumme",)
+keywords_for_tax = ("mwst", "ust", "steuer", "netto", "brutto")
+keywords_for_payment = ("karte", "bankomat", "maestro", "visa", "mastercard", "debit", "kontaktlos", "gegeben", "eft", "betrag", "trinkgeld")
+keywords_for_change = ("restgeld","rückgeld", "retour", "wechselgeld", "zurück")
+whole_word_payment_pattern = r"\bbar\b"
+keywords_for_savings = ("ersparnis", "gespart")
+keywords_for_deposit = ("pfand", "leer", "einweg", "mehrweg")
+keywords_for_discount = ("rabatt", "aktion", "preiskorrektur", "gutschein", "nachlass")
+
+def label_receipt_lines(ocr_lines: list[str]) -> list[str]:
+    
     labels = []
+    total_found = False
 
     for line in ocr_lines:
-        labels.append("OTHER")
+
+        line_lowered = line.lower()
+        extracted_amount = extract_amount(line)
+
+        if extracted_amount is not None:
+
+            if any(subtotal_keyword in line_lowered for subtotal_keyword in keywords_for_subtotal):
+                labels.append("SUBTOTAL")
+
+            elif any(total_keyword in line_lowered for total_keyword in keywords_for_total) and not total_found:
+               labels.append("TOTAL")
+               total_found = True
+
+            elif total_found and any(saving_keyword in line_lowered for saving_keyword in keywords_for_savings) :
+                labels.append("OTHER")
+
+            elif total_found and any(change_keyword in line_lowered for change_keyword in keywords_for_change):
+                labels.append("CHANGE")
+
+            elif total_found and (any(payment_keyword in line_lowered for payment_keyword in keywords_for_payment) or
+                                   re.search(whole_word_payment_pattern, line_lowered)):
+                labels.append("PAYMENT")
+
+            elif total_found and (any(tax_keyword in line_lowered for tax_keyword in keywords_for_tax) or find_num_amounts(line_lowered) >= 2):
+                labels.append("TAX")
+
+            elif not total_found and any(savings_keyword in line_lowered for savings_keyword in keywords_for_savings):
+                labels.append("ITEM_INFO")
+
+            elif not total_found and any(deposit_keyword in line_lowered for deposit_keyword in keywords_for_deposit):
+                labels.append("DEPOSIT")
+
+            elif not total_found and (
+                any(discount_keyword in line_lowered for discount_keyword in keywords_for_discount)
+                or extracted_amount < 0
+            ):
+                labels.append("DISCOUNT")
+
+            elif not total_found:
+                labels.append("ITEM")
+
+            elif not total_found:
+                labels.append("ITEM")
+
+            else:
+                labels.append("PAYMENT")
+
+        elif total_found and any(tax_keyword in line_lowered for tax_keyword in keywords_for_tax):
+            labels.append("TAX")
+
+        else:
+            labels.append("OTHER")
+        
 
 
     return labels
+
+
+
 
 
