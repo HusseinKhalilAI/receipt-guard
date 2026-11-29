@@ -1,5 +1,6 @@
 from engine.ocr import OCR, group_into_rows
-
+import pytest
+from engine.ocr import OCR, choose_better_reading, mean_confidence
 
 def make_segment(text, left, top, width=100, height=40):
     return OCR(
@@ -55,3 +56,34 @@ def test_group_tilted_receipt_keeps_lines_together():
     thanks = make_tilted_segment("Danke", left=10, top=560, slope=0.05)
     rows = group_into_rows([amount, thanks, total])
     assert [[seg.text for seg in row] for row in rows] == [["Total", "8,24"], ["Danke"]]
+
+
+
+dummy_box = [(0, 0), (1, 0), (1, 1), (0, 1)]
+
+
+def make_reading(confidences: list[float]) -> list[OCR]:
+    return [OCR(text="line", confidence=confidence, box=dummy_box) for confidence in confidences]
+
+
+def test_mean_confidence_of_empty_reading_is_zero():
+    assert mean_confidence([]) == 0.0
+
+
+def test_mean_confidence_averages_segments():
+    assert mean_confidence(make_reading([0.8, 1.0])) == pytest.approx(0.9)
+
+
+def test_choose_better_reading_prefers_higher_confidence():
+    weak_reading = make_reading([0.7, 0.8])
+    strong_reading = make_reading([0.95, 0.99])
+
+    assert choose_better_reading(weak_reading, strong_reading) is strong_reading
+    assert choose_better_reading(strong_reading, weak_reading) is strong_reading
+
+
+def test_choose_better_reading_keeps_first_on_tie():
+    first_reading = make_reading([0.9])
+    second_reading = make_reading([0.9])
+
+    assert choose_better_reading(first_reading, second_reading) is first_reading

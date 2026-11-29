@@ -27,21 +27,21 @@ class OCR:
     box: list[tuple[int,int]]
 
 @functools.lru_cache
-def create_paddle_reader():
+def create_paddle_reader(use_orientation_classifier: bool = True):
 
     return  PaddleOCR(
             lang="de",
-            use_doc_orientation_classify=True,
+            use_doc_orientation_classify=use_orientation_classifier,
             use_doc_unwarping=False,
             use_textline_orientation=False,
             )
 
     
 
-def read_receipt_lines(img:Image.Image) -> list[OCR]:
+def read_receipt_lines(img:Image.Image, use_orientation_classifier: bool = True) -> list[OCR]:
 
     
-    reader = create_paddle_reader()
+    reader = create_paddle_reader(use_orientation_classifier)
 
     ocr_lines = []
    
@@ -57,6 +57,27 @@ def read_receipt_lines(img:Image.Image) -> list[OCR]:
     
     return ocr_lines
 
+low_confidence_threshold = 0.90
+
+
+def mean_confidence(ocr_lines: list[OCR]) -> float:
+    if not ocr_lines:
+        return 0.0
+    return sum(ocr_line.confidence for ocr_line in ocr_lines) / len(ocr_lines)
+
+
+def choose_better_reading(first_reading: list[OCR], second_reading: list[OCR]) -> list[OCR]:
+    if mean_confidence(second_reading) > mean_confidence(first_reading):
+        return second_reading
+    return first_reading
+
+
+def read_receipt_lines_checked(img: Image.Image) -> list[OCR]:
+    first_reading = read_receipt_lines(img)
+    if mean_confidence(first_reading) >= low_confidence_threshold:
+        return first_reading
+    second_reading = read_receipt_lines(img, use_orientation_classifier=False)
+    return choose_better_reading(first_reading, second_reading)
 
 
 def get_height(box: list[tuple[int,int]])-> int:
@@ -106,16 +127,3 @@ def group_into_rows(segments:list[OCR])->list[list[OCR]]:
     horizontally_sorted = [sorted(row, key=lambda seg: min(x for x, y in seg.box)) for row in lines]
 
     return horizontally_sorted
-
-
-
-
-    
-
-
-
-
-
-
-
-
