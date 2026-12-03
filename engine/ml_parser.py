@@ -14,7 +14,7 @@ from engine.rule_parser import (
     keywords_for_total,
 )
 
-line_parser_model_path = Path(__file__).resolve().parents[1] / "models" / "line_parser.joblib"
+line_parser_model_path = Path(__file__).resolve().parents[1] / "models" / "line_parser_synthetic.joblib"
 
 zone_feature_columns = [
     "amount_seen_before",

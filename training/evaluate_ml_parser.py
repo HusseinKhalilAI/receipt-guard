@@ -167,3 +167,10 @@ def show_confusion_matrix(sheet_with_predictions: pd.DataFrame):
     matrix_table = pd.DataFrame(matrix, index=valid_labels, columns=valid_labels)
     print("\n== confusion matrix (rows = true, columns = predicted) ==")
     print(matrix_table.to_string())
+
+
+
+# sheet_with_predictions = predict_leave_one_shop_out(clean_sheet, "zones")
+# scores = evaluate_parser(sheet_with_predictions)
+
+# print(scores)

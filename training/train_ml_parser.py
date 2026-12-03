@@ -1,9 +1,9 @@
 import joblib
 import pandas as pd
-
-from data_preperation import clean_sheet
 from engine.ml_parser import compute_line_features, feature_columns, line_parser_model_path
 from evaluate_ml_parser import build_ml_parser
+from data_preperation import clean_sheet, receipt_guard_folder
+
 
 
 def build_training_table(sheet: pd.DataFrame) -> pd.DataFrame:
@@ -16,7 +16,8 @@ def build_training_table(sheet: pd.DataFrame) -> pd.DataFrame:
 
 
 if __name__ == "__main__":
-    training_table = build_training_table(clean_sheet)
+    syn_data = pd.read_csv(receipt_guard_folder / "ReceiptsData" / "synthetic_receipts.csv", sep=";")
+    training_table = pd.concat([build_training_table(clean_sheet),build_training_table(syn_data)],ignore_index=True)
     line_parser = build_ml_parser("zones")
     line_parser.fit(training_table[feature_columns], training_table["label"])
 
