@@ -137,7 +137,8 @@ def match_vat_sum(receipt_field: ReceiptField) -> CheckResult:
 
 
 def match_slip_total(lines: list[str], labels: list[str], receipt_field: ReceiptField) -> CheckResult:
-    slip_amount = find_first_amount(lines, labels, "PAYMENT", lambda line: "betrag" in line.lower())
+    slip_amount_keywords = ("betrag", "total-eft")
+    slip_amount = find_first_amount(lines, labels, "PAYMENT", lambda line: any(slip_keyword in line.lower() for slip_keyword in slip_amount_keywords))
     if receipt_field.total is None or slip_amount is None:
         return CheckResult(match_name="slip_total", status="cannot_verify", ocr_value=slip_amount, rksv_value=receipt_field.total)
     if slip_amount == receipt_field.total:

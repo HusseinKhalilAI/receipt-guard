@@ -17,10 +17,10 @@ valid_labels = (
     "OTHER",
 )
 
+amount_pattern = r"(-?)(?<![\d.,])(\d+[.,]\d{2})(-?)(?![.,]?\d)"
 
 def extract_amount(line: str) -> Decimal | None:
 
-    amount_pattern = r"(-?)(?<![\d.,])(\d+[.,]\d{2})(-?)(?![.,]?\d)"
     amount_matches = re.findall(amount_pattern, line)
     if not amount_matches:
         return None

@@ -1,19 +1,9 @@
-from PIL import Image, ImageDraw,ImageOps
+from PIL import Image
 from pillow_heif import register_heif_opener
-import zxingcpp
-import pathlib
-import cv2
 import numpy as np
 from dataclasses import dataclass
-from datetime import datetime,timedelta
-from decimal import Decimal
-import pandas as pd
-from datetime import datetime
-import re
 import math
 from paddleocr import PaddleOCR
-import base64
-import time
 import functools
 import statistics
 
@@ -36,15 +26,11 @@ def create_paddle_reader(use_orientation_classifier: bool = True):
             use_textline_orientation=False,
             )
 
-    
 
 def read_receipt_lines(img:Image.Image, use_orientation_classifier: bool = True) -> list[OCR]:
 
-    
     reader = create_paddle_reader(use_orientation_classifier)
-
     ocr_lines = []
-   
     rec_img = img.copy()
     rec_img.thumbnail((2000, 2000))
     input_receipt = rec_img.convert("RGB")
@@ -54,7 +40,6 @@ def read_receipt_lines(img:Image.Image, use_orientation_classifier: bool = True)
         for text, score, polys in zip(page["rec_texts"], page["rec_scores"],page["rec_polys"]):
             ocr_lines.append(OCR(text = text,confidence = float(score), box = [(int(point[0]), int(point[1])) for point in polys]))
             
-    
     return ocr_lines
 
 low_confidence_threshold = 0.90
@@ -71,15 +56,6 @@ def choose_better_reading(first_reading: list[OCR], second_reading: list[OCR]) -
         return second_reading
     return first_reading
 
-
-def read_receipt_lines_checked(img: Image.Image) -> list[OCR]:
-    first_reading = read_receipt_lines(img)
-    if mean_confidence(first_reading) >= low_confidence_threshold:
-        return first_reading
-    second_reading = read_receipt_lines(img, use_orientation_classifier=False)
-    return choose_better_reading(first_reading, second_reading)
-
-
 def get_height(box: list[tuple[int,int]])-> int:
     y_values = [y for x,y in box]
     height = max(y_values) - min(y_values)
@@ -92,11 +68,16 @@ def estimate_tilt(segments: list[OCR]) -> float:
         top_edge_angles.append(math.atan2(right_y - left_y, right_x - left_x))
     return statistics.median(top_edge_angles)
 
-
 def get_rotated_center(box: list[tuple[int, int]], tilt: float) -> float:
     rotated_y_values = [-x * math.sin(tilt) + y * math.cos(tilt) for x, y in box]
     return sum(rotated_y_values) / len(rotated_y_values)
 
+def read_receipt_lines_checked(img: Image.Image) -> list[OCR]:
+    first_reading = read_receipt_lines(img)
+    if mean_confidence(first_reading) >= low_confidence_threshold:
+        return first_reading
+    second_reading = read_receipt_lines(img, use_orientation_classifier=False)
+    return choose_better_reading(first_reading, second_reading)
 
 def group_into_rows(segments:list[OCR])->list[list[OCR]]:
 
@@ -127,3 +108,4 @@ def group_into_rows(segments:list[OCR])->list[list[OCR]]:
     horizontally_sorted = [sorted(row, key=lambda seg: min(x for x, y in seg.box)) for row in lines]
 
     return horizontally_sorted
+
