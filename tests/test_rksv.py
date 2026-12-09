@@ -1,4 +1,4 @@
-from engine.rksv import parse_rksv, rksv_detection_layer
+from engine.rksv import parse_rksv, rksv_validating_layer
 from decimal import Decimal
 from datetime import datetime
 import pytest
@@ -49,7 +49,7 @@ def test_rksv_invalid_date():
 
 def test_rksv_layer_valid():
     valid_qrcode = qrcode.make(valid_rksv_code).convert("RGB")
-    result = rksv_detection_layer(valid_qrcode)
+    result = rksv_validating_layer(valid_qrcode)
     assert result.status == "valid"
     assert result.record.register_id == "303"
 
@@ -57,14 +57,14 @@ def test_rksv_layer_valid():
 
 def test_rksv_layer_invalid():
     invalid_qrcode = qrcode.make(valid_rksv_code.replace("_4,60_", "_4,6_")).convert("RGB")
-    result = rksv_detection_layer(invalid_qrcode)
+    result = rksv_validating_layer(invalid_qrcode)
     assert result.status == "malformed"
     assert result.record == None
 
 
 def test_rksv_layer_notavailable():
     blank_img= Image.new("RGB", (200, 200), "white")
-    result = rksv_detection_layer(blank_img)
+    result = rksv_validating_layer(blank_img)
     assert result.status == "not_available"
     assert result.record == None
 ####################################################################################### flags test
@@ -104,11 +104,3 @@ def test_rksv_flags_signature_device_failed():
     failed_device_code = f"{code_without_signature}_{failed_signature}"
     rksv_record = parse_rksv(failed_device_code)
     assert "signature_device_failed" in valid_rksv_flags(rksv_record)
-
-
-
-
-
-    
-    
-
